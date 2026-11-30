@@ -11,6 +11,7 @@ import { DataSource, getMetadataArgsStorage } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
 import { getDbOption } from '../../src/configs/database.config.js';
+import { EmailCodeService } from '../../src/modules/auth/email-code.service.js';
 import { type IMail, MailService } from '../../src/shared/mail/mail.service.js';
 import { StorageService } from '../../src/shared/storage/storage.service.js';
 
@@ -89,6 +90,8 @@ export async function createTestApp() {
     app,
     storage,
     mail,
+    // Codes are issued and mailed after the response is sent.
+    issuedCodes: vi.spyOn(app.get(EmailCodeService), 'issue'),
     dataSource: app.get(DataSource),
     http: () => request(app.getHttpServer()),
   };

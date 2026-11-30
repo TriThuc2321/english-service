@@ -38,7 +38,7 @@ describe('password reset', () => {
     const { refreshToken } = await loginWeb(testApp, user);
 
     await forgot(user.email).expect(201);
-    await reset(user.email, lastCode(testApp, user.email)).expect(201);
+    await reset(user.email, await lastCode(testApp, user.email)).expect(201);
 
     await testApp
       .http()
@@ -60,13 +60,13 @@ describe('password reset', () => {
     const found = await forgot(known.email).expect(201);
 
     expect(unknown.body).toEqual(found.body);
-    expect(mailsTo(testApp, email)).toHaveLength(0);
+    expect(await mailsTo(testApp, email)).toHaveLength(0);
   });
 
   it('accepts a code only once', async () => {
     const user = await createUser(testApp);
     await forgot(user.email).expect(201);
-    const code = lastCode(testApp, user.email);
+    const code = await lastCode(testApp, user.email);
 
     await reset(user.email, code).expect(201);
     const reused = await reset(user.email, code).expect(400);
@@ -77,11 +77,12 @@ describe('password reset', () => {
   it('rejects an expired code', async () => {
     const user = await createUser(testApp);
     await forgot(user.email).expect(201);
+    const code = await lastCode(testApp, user.email);
     await testApp.dataSource
       .getRepository(EmailCode)
       .update({ userId: user.id }, { expiresAt: new Date(Date.now() - 1000) });
 
-    await reset(user.email, lastCode(testApp, user.email)).expect(400);
+    await reset(user.email, code).expect(400);
   });
 
   it('lets an unverified Google-only account set a password', async () => {
@@ -91,7 +92,7 @@ describe('password reset', () => {
       .update(user.id, { password: null, provider: Provider.GOOGLE });
 
     await forgot(user.email).expect(201);
-    await reset(user.email, lastCode(testApp, user.email)).expect(201);
+    await reset(user.email, await lastCode(testApp, user.email)).expect(201);
 
     await login(testApp, AuthClient.WEB, {
       email: user.email,

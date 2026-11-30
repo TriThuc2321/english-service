@@ -114,11 +114,15 @@ export const sessionsOf = ({ dataSource }: TestApp, userId: string) =>
     .getRepository(AuthSession)
     .find({ where: { userId }, order: { expiresAt: 'ASC' } });
 
-export const mailsTo = ({ mail }: TestApp, email: string) =>
-  mail.send.mock.calls.map(([sent]) => sent).filter(({ to }) => to === email);
+export async function mailsTo({ mail, issuedCodes }: TestApp, email: string) {
+  await Promise.allSettled(issuedCodes.mock.results.map(({ value }) => value));
+  return mail.send.mock.calls
+    .map(([sent]) => sent)
+    .filter(({ to }) => to === email);
+}
 
-export function lastCode(testApp: TestApp, email: string) {
-  const code = mailsTo(testApp, email)
+export async function lastCode(testApp: TestApp, email: string) {
+  const code = (await mailsTo(testApp, email))
     .at(-1)
     ?.text.match(/\b(\d{6})\b/)?.[1];
   if (!code) {

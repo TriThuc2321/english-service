@@ -60,7 +60,9 @@ describe('POST /api/auth/register', () => {
     }).expect(403);
     expect(blocked.body.code).toBe(UserErrorEnum.EMAIL_NOT_VERIFIED);
 
-    const verified = await verify(email, lastCode(testApp, email)).expect(201);
+    const verified = await verify(email, await lastCode(testApp, email)).expect(
+      201,
+    );
     expect(verified.body).toEqual({
       access_token: expect.any(String),
       refresh_token: expect.any(String),
@@ -80,7 +82,7 @@ describe('POST /api/auth/register', () => {
     const free = await register(fresh).expect(201);
 
     expect(taken.body).toEqual(free.body);
-    expect(mailsTo(testApp, existing.email)).toEqual([
+    expect(await mailsTo(testApp, existing.email)).toEqual([
       expect.objectContaining({ subject: 'You already have an account' }),
     ]);
     await login(testApp, AuthClient.WEB, existing).expect(201);
@@ -91,8 +93,8 @@ describe('POST /api/auth/register', () => {
     await register(email, 'first-password').expect(201);
     await register(email, PASSWORD).expect(201);
 
-    expect(mailsTo(testApp, email)).toHaveLength(1);
-    await verify(email, lastCode(testApp, email)).expect(201);
+    expect(await mailsTo(testApp, email)).toHaveLength(1);
+    await verify(email, await lastCode(testApp, email)).expect(201);
     await login(testApp, AuthClient.WEB, { email, password: PASSWORD }).expect(
       201,
     );
@@ -114,7 +116,7 @@ describe('POST /api/auth/register', () => {
   it(`burns the code after ${MAX_ATTEMPTS} wrong guesses`, async () => {
     const email = newEmail();
     await register(email).expect(201);
-    const code = lastCode(testApp, email);
+    const code = await lastCode(testApp, email);
 
     for (let i = 0; i < MAX_ATTEMPTS; i++) {
       const res = await verify(email, wrongCode(code)).expect(400);
@@ -159,6 +161,6 @@ describe('POST /api/auth/register', () => {
       .send({ email })
       .expect(201);
 
-    expect(mailsTo(testApp, email)).toHaveLength(1);
+    expect(await mailsTo(testApp, email)).toHaveLength(1);
   });
 });

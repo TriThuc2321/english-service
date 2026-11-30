@@ -5,6 +5,7 @@ import {
   HttpStatus,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -92,6 +93,8 @@ const COLUMNS = [
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private usersService: UsersService,
     private jwtService: JwtService,
@@ -283,7 +286,15 @@ export class AuthService {
     });
   }
 
-  private async sendCode(
+  // Not awaited: only an existing account gets a code written and mailed, so
+  // awaiting it would make that answer measurably slower than a miss.
+  private sendCode(userId: string, email: string, purpose: EmailCodePurpose) {
+    this.issueAndMailCode(userId, email, purpose).catch((error: unknown) =>
+      this.logger.error(`Failed to issue a ${purpose} code`, error),
+    );
+  }
+
+  private async issueAndMailCode(
     userId: string,
     email: string,
     purpose: EmailCodePurpose,
@@ -296,8 +307,7 @@ export class AuthService {
       purpose === EmailCodePurpose.VERIFY_EMAIL
         ? verifyEmailTemplate(code)
         : resetPasswordTemplate(code);
-    // Not awaited so the response time doesn't reveal whether a mail went out.
-    void this.mailService.send({ to: email, ...template });
+    await this.mailService.send({ to: email, ...template });
   }
 
   private async consumeCode(
@@ -351,13 +361,13 @@ export class AuthService {
       userId = created.id;
     }
 
-    await this.sendCode(userId, email, EmailCodePurpose.VERIFY_EMAIL);
+    this.sendCode(userId, email, EmailCodePurpose.VERIFY_EMAIL);
   }
 
   async resendVerification(email: string) {
     const user = await this.findActiveByEmail(email);
     if (user && !user.emailVerified) {
-      await this.sendCode(user.id, email, EmailCodePurpose.VERIFY_EMAIL);
+      this.sendCode(user.id, email, EmailCodePurpose.VERIFY_EMAIL);
     }
   }
 
@@ -381,7 +391,7 @@ export class AuthService {
   async forgotPassword(email: string) {
     const user = await this.findActiveByEmail(email);
     if (user) {
-      await this.sendCode(user.id, email, EmailCodePurpose.RESET_PASSWORD);
+      this.sendCode(user.id, email, EmailCodePurpose.RESET_PASSWORD);
     }
   }
 
