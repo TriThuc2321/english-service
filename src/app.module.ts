@@ -13,6 +13,7 @@ import { storageConfig } from './configs/storage.config.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
 import { PermissionGuard } from './modules/auth/guards/permission.guard.js';
+import { CampusModule } from './modules/campus/campus.module.js';
 import { GradingModule } from './modules/grading/grading.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ParagraphsModule } from './modules/paragraphs/paragraphs.module.js';
@@ -66,6 +67,7 @@ import { ThrottleGuard } from './shared/throttle/throttle.guard.js';
     QuestionsModule,
     TestImportModule,
     MediaModule,
+    CampusModule,
     CaslModule,
   ],
   controllers: [],
