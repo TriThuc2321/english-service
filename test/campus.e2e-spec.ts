@@ -83,6 +83,33 @@ describe('Campuses', () => {
     await api().update(other.body.id, { code: 'Q3' }).expect(409);
   });
 
+  it('rejects null code or name on update', async () => {
+    const created = await api()
+      .create({ code: 'Q10', name: 'District 10' })
+      .expect(201);
+
+    await api().update(created.body.id, { code: null }).expect(400);
+    await api().update(created.body.id, { name: null }).expect(400);
+    await api().update(created.body.id, { name: '' }).expect(400);
+
+    const res = await api()
+      .update(created.body.id, { address: null })
+      .expect(200);
+    expect(res.body).toMatchObject({ code: 'Q10', name: 'District 10' });
+  });
+
+  it('answers 409 when concurrent creates race for the same code', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 5 }, () =>
+        api().create({ code: 'RACE', name: 'Race' }),
+      ),
+    );
+
+    expect(results.map((r) => r.status).sort()).toEqual([
+      201, 409, 409, 409, 409,
+    ]);
+  });
+
   it('soft-deletes campuses and frees their code', async () => {
     const created = await api()
       .create({ code: 'Q7', name: 'District 7' })

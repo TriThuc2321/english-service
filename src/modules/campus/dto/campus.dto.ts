@@ -1,4 +1,9 @@
-import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger';
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  OmitType,
+  PartialType,
+} from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   ArrayNotEmpty,
@@ -9,6 +14,7 @@ import {
   IsString,
   IsUUID,
   MaxLength,
+  ValidateIf,
 } from 'class-validator';
 
 import { PageOptionsDto } from '../../../shared/dto/index.js';
@@ -42,7 +48,23 @@ export class CreateCampusDto {
   phone?: string | null;
 }
 
-export class UpdateCampusDto extends PartialType(CreateCampusDto) {
+export class UpdateCampusDto extends PartialType(
+  OmitType(CreateCampusDto, ['code', 'name'] as const),
+) {
+  @ApiPropertyOptional({ example: 'HCM-Q1' })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @IsNotEmpty({ message: 'Code is required' })
+  @MaxLength(50)
+  code?: string;
+
+  @ApiPropertyOptional({ example: 'District 1 Campus' })
+  @ValidateIf((_, value) => value !== undefined)
+  @IsString()
+  @IsNotEmpty({ message: 'Name is required' })
+  @MaxLength(255)
+  name?: string;
+
   @ApiPropertyOptional({ enum: EDITABLE_STATUSES })
   @IsOptional()
   @IsIn(EDITABLE_STATUSES)

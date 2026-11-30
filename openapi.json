@@ -12635,14 +12635,6 @@
       "UpdateCampusDto": {
         "type": "object",
         "properties": {
-          "code": {
-            "type": "string",
-            "example": "HCM-Q1"
-          },
-          "name": {
-            "type": "string",
-            "example": "District 1 Campus"
-          },
           "address": {
             "type": "string",
             "nullable": true
@@ -12650,6 +12642,14 @@
           "phone": {
             "type": "string",
             "nullable": true
+          },
+          "code": {
+            "type": "string",
+            "example": "HCM-Q1"
+          },
+          "name": {
+            "type": "string",
+            "example": "District 1 Campus"
           },
           "status": {
             "type": "string",

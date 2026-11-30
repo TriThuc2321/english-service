@@ -4,7 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, In, Not, Repository } from 'typeorm';
+import { Brackets, In, Not, QueryFailedError, Repository } from 'typeorm';
 
 import { Campus } from '../../entities/campus.entity.js';
 import { PageMetaDto, PaginationDto } from '../../shared/dto/index.js';
@@ -15,6 +15,8 @@ import {
   ListCampusesDto,
   UpdateCampusDto,
 } from './dto/campus.dto.js';
+
+const PG_UNIQUE_VIOLATION = '23505';
 
 const COLUMNS = [
   'c.id',
@@ -91,37 +93,31 @@ export class CampusService {
   }
 
   async create(dto: CreateCampusDto, actorId: string) {
-    if (await this.isCodeTaken(dto.code)) {
-      throw new ConflictException('Campus code is already in use');
-    }
-
-    const campus = await this.campusRepository.save({
-      ...dto,
-      auditMetadata: { createdById: actorId },
-    });
+    const campus = await this.rejectDuplicateCode(
+      this.campusRepository.save({
+        ...dto,
+        auditMetadata: { createdById: actorId },
+      }),
+    );
 
     return this.findById(campus.id);
   }
 
   async update(id: string, dto: UpdateCampusDto, actorId: string) {
-    const campus = await this.campusRepository.findOne({
-      where: { id, status: Not(Status.DELETED) },
+    const exists = await this.campusRepository.existsBy({
+      id,
+      status: Not(Status.DELETED),
     });
-    if (!campus) {
+    if (!exists) {
       throw new NotFoundException(`Campus with ID ${id} not found`);
     }
-    if (
-      dto.code !== undefined &&
-      dto.code !== campus.code &&
-      (await this.isCodeTaken(dto.code, id))
-    ) {
-      throw new ConflictException('Campus code is already in use');
-    }
 
-    await this.campusRepository.update(id, {
-      ...dto,
-      auditMetadata: { updatedAt: new Date(), updatedById: actorId },
-    });
+    await this.rejectDuplicateCode(
+      this.campusRepository.update(id, {
+        ...dto,
+        auditMetadata: { updatedAt: new Date(), updatedById: actorId },
+      }),
+    );
 
     return this.findById(id);
   }
@@ -138,13 +134,17 @@ export class CampusService {
     return { deleted: result.affected ?? 0 };
   }
 
-  private isCodeTaken(code: string, excludeId?: string) {
-    return this.campusRepository.exists({
-      where: {
-        code,
-        status: Not(Status.DELETED),
-        ...(excludeId !== undefined && { id: Not(excludeId) }),
-      },
-    });
+  private async rejectDuplicateCode<T>(write: Promise<T>) {
+    try {
+      return await write;
+    } catch (err) {
+      if (
+        err instanceof QueryFailedError &&
+        (err.driverError as { code?: string }).code === PG_UNIQUE_VIOLATION
+      ) {
+        throw new ConflictException('Campus code is already in use');
+      }
+      throw err;
+    }
   }
 }
