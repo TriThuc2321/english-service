@@ -55,6 +55,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
       PermissionSubject.MEDIA,
       PermissionSubject.STUDENT,
       PermissionSubject.DASHBOARD,
+      PermissionSubject.COURSE,
+      PermissionSubject.CLASS,
     ].map((subject): PermissionPair => [PermissionAction.READ, subject]),
   ],
   [SystemRoleCode.USER]: [],
