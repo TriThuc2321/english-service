@@ -27,6 +27,7 @@ import { QuestionsModule } from './modules/questions/questions.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { StudentAttemptsModule } from './modules/student-attempts/student-attempts.module.js';
 import { StudentTestsModule } from './modules/student-tests/student-tests.module.js';
+import { StudentsModule } from './modules/students/students.module.js';
 import { TestImportModule } from './modules/test-import/test-import.module.js';
 import { TestPartsModule } from './modules/test-parts/test-parts.module.js';
 import { TestSectionsModule } from './modules/test-sections/test-sections.module.js';
@@ -74,6 +75,7 @@ import { ThrottleGuard } from './shared/throttle/throttle.guard.js';
     ProgramsModule,
     CoursesModule,
     ClassesModule,
+    StudentsModule,
     CaslModule,
   ],
   controllers: [],
