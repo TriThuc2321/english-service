@@ -59,128 +59,128 @@ for soft delete, unique indexes conditioned on `status != 'DELETED'`,
 
 ### `programs`
 
-| column | type | notes |
-| --- | --- | --- |
-| `program_id` | uuid PK | |
-| `code` | varchar(50) | unique among non-deleted (`KIDS`, `ADULT`, `CAMBRIDGE`, `IELTS`, `ONLINE_1_1`, `GRAMMAR`) |
-| `name` | varchar(255) | |
-| `description` | text null | |
-| `sort_order` | int default 0 | |
-| `status` | `status_enum` | |
+| column        | type          | notes                                                                                     |
+| ------------- | ------------- | ----------------------------------------------------------------------------------------- |
+| `program_id`  | uuid PK       |                                                                                           |
+| `code`        | varchar(50)   | unique among non-deleted (`KIDS`, `ADULT`, `CAMBRIDGE`, `IELTS`, `ONLINE_1_1`, `GRAMMAR`) |
+| `name`        | varchar(255)  |                                                                                           |
+| `description` | text null     |                                                                                           |
+| `sort_order`  | int default 0 |                                                                                           |
+| `status`      | `status_enum` |                                                                                           |
 
 ### `levels`
 
-| column | type | notes |
-| --- | --- | --- |
-| `level_id` | uuid PK | |
-| `program_id` | uuid FK → programs | `RESTRICT` |
-| `code` | varchar(50) | unique per program among non-deleted (`STARTERS`, `MOVERS`, `IELTS_4_55`) |
-| `name` | varchar(255) | |
-| `min_age` / `max_age` | smallint null | descriptive only (brochure), not checked |
-| `sort_order` | int default 0 | |
-| `status` | `status_enum` | |
+| column                | type               | notes                                                                     |
+| --------------------- | ------------------ | ------------------------------------------------------------------------- |
+| `level_id`            | uuid PK            |                                                                           |
+| `program_id`          | uuid FK → programs | `RESTRICT`                                                                |
+| `code`                | varchar(50)        | unique per program among non-deleted (`STARTERS`, `MOVERS`, `IELTS_4_55`) |
+| `name`                | varchar(255)       |                                                                           |
+| `min_age` / `max_age` | smallint null      | descriptive only (brochure), not checked                                  |
+| `sort_order`          | int default 0      |                                                                           |
+| `status`              | `status_enum`      |                                                                           |
 
 ### `courses`
 
-| column | type | notes |
-| --- | --- | --- |
-| `course_id` | uuid PK | |
-| `level_id` | uuid FK → levels | `RESTRICT` |
-| `code` | varchar(50) | unique among non-deleted, global (`MOVERS_3`, `IELTS_1A`, `PET_4`) |
-| `name` | varchar(255) | |
-| `total_sessions` | smallint null | null = flexible (1:1, Grammar) |
-| `sessions_per_week` | smallint null | |
-| `session_minutes` | smallint null | e.g. 90 for Communication |
-| `sort_order` | int default 0 | order within the level = learning path |
-| `status` | `status_enum` | |
+| column              | type             | notes                                                              |
+| ------------------- | ---------------- | ------------------------------------------------------------------ |
+| `course_id`         | uuid PK          |                                                                    |
+| `level_id`          | uuid FK → levels | `RESTRICT`                                                         |
+| `code`              | varchar(50)      | unique among non-deleted, global (`MOVERS_3`, `IELTS_1A`, `PET_4`) |
+| `name`              | varchar(255)     |                                                                    |
+| `total_sessions`    | smallint null    | null = flexible (1:1, Grammar)                                     |
+| `sessions_per_week` | smallint null    |                                                                    |
+| `session_minutes`   | smallint null    | e.g. 90 for Communication                                          |
+| `sort_order`        | int default 0    | order within the level = learning path                             |
+| `status`            | `status_enum`    |                                                                    |
 
 ### `classes`
 
-| column | type | notes |
-| --- | --- | --- |
-| `class_id` | uuid PK | |
-| `code` | varchar(50) | unique among non-deleted (e.g. `Q1-MOVERS3-2612`) |
-| `name` | varchar(255) | |
-| `course_id` | uuid FK → courses | `RESTRICT` |
-| `campus_id` | uuid FK → campuses null | null for online |
-| `delivery_mode` | enum `OFFLINE` / `ONLINE` | |
-| `start_date` | date | |
-| `end_date` | date null | |
-| `capacity` | smallint null | null = unlimited; 1 for 1:1 |
-| `state` | enum `PLANNED` / `ONGOING` / `FINISHED` / `CANCELLED` | lifecycle, separate from soft-delete `status` |
-| `note` | text null | |
-| `status` | `status_enum` | |
+| column          | type                                                  | notes                                             |
+| --------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| `class_id`      | uuid PK                                               |                                                   |
+| `code`          | varchar(50)                                           | unique among non-deleted (e.g. `Q1-MOVERS3-2612`) |
+| `name`          | varchar(255)                                          |                                                   |
+| `course_id`     | uuid FK → courses                                     | `RESTRICT`                                        |
+| `campus_id`     | uuid FK → campuses null                               | null for online                                   |
+| `delivery_mode` | enum `OFFLINE` / `ONLINE`                             |                                                   |
+| `start_date`    | date                                                  |                                                   |
+| `end_date`      | date null                                             |                                                   |
+| `capacity`      | smallint null                                         | null = unlimited; 1 for 1:1                       |
+| `state`         | enum `PLANNED` / `ONGOING` / `FINISHED` / `CANCELLED` | lifecycle, separate from soft-delete `status`     |
+| `note`          | text null                                             |                                                   |
+| `status`        | `status_enum`                                         |                                                   |
 
 Check: `delivery_mode = 'OFFLINE'` requires `campus_id`.
 
 ### `class_schedules`
 
-| column | type | notes |
-| --- | --- | --- |
-| `class_schedule_id` | serial PK | |
-| `class_id` | uuid FK → classes | `CASCADE` |
-| `weekday` | smallint | 1 = Monday … 7 = Sunday |
-| `start_time` / `end_time` | time | check `end_time > start_time` |
+| column                    | type              | notes                         |
+| ------------------------- | ----------------- | ----------------------------- |
+| `class_schedule_id`       | serial PK         |                               |
+| `class_id`                | uuid FK → classes | `CASCADE`                     |
+| `weekday`                 | smallint          | 1 = Monday … 7 = Sunday       |
+| `start_time` / `end_time` | time              | check `end_time > start_time` |
 
 Replaced as a whole when the class's schedule is edited.
 
 ### `class_teachers`
 
-| column | type | notes |
-| --- | --- | --- |
-| `class_id` | uuid FK → classes | `CASCADE`, part of PK |
-| `teacher_id` | uuid FK → users | `RESTRICT`, part of PK |
-| `role` | enum `MAIN` / `ASSISTANT` | at most one `MAIN` per class (partial unique) |
+| column       | type                      | notes                                         |
+| ------------ | ------------------------- | --------------------------------------------- |
+| `class_id`   | uuid FK → classes         | `CASCADE`, part of PK                         |
+| `teacher_id` | uuid FK → users           | `RESTRICT`, part of PK                        |
+| `role`       | enum `MAIN` / `ASSISTANT` | at most one `MAIN` per class (partial unique) |
 
 ### `students`
 
-| column | type | notes |
-| --- | --- | --- |
-| `student_id` | uuid PK | |
-| `code` | varchar(50) | unique among non-deleted; generated by server if omitted |
-| `first_name` | varchar(255) | |
-| `last_name` | varchar(255) null | |
-| `date_of_birth` | date null | |
-| `gender` | enum `MALE` / `FEMALE` / `OTHER` null | |
-| `phone` / `email` | null | the student's own, adults mostly |
-| `home_campus_id` | uuid FK → campuses null | |
-| `user_id` | uuid FK → users null | unique where not null; the future app login |
-| `note` | text null | |
-| `status` | `status_enum` | |
+| column            | type                                  | notes                                                    |
+| ----------------- | ------------------------------------- | -------------------------------------------------------- |
+| `student_id`      | uuid PK                               |                                                          |
+| `code`            | varchar(50)                           | unique among non-deleted; generated by server if omitted |
+| `first_name`      | varchar(255)                          |                                                          |
+| `last_name`       | varchar(255) null                     |                                                          |
+| `date_of_birth`   | date null                             |                                                          |
+| `gender`          | enum `MALE` / `FEMALE` / `OTHER` null |                                                          |
+| `phone` / `email` | null                                  | the student's own, adults mostly                         |
+| `home_campus_id`  | uuid FK → campuses null               |                                                          |
+| `user_id`         | uuid FK → users null                  | unique where not null; the future app login              |
+| `note`            | text null                             |                                                          |
+| `status`          | `status_enum`                         |                                                          |
 
 ### `guardians`
 
-| column | type | notes |
-| --- | --- | --- |
-| `guardian_id` | uuid PK | |
-| `full_name` | varchar(255) | |
-| `phone` | varchar(20) | indexed, used to find an existing parent when enrolling a sibling |
-| `email` | varchar(255) null | |
-| `user_id` | uuid FK → users null | unique where not null |
-| `note` | text null | |
-| `status` | `status_enum` | |
+| column        | type                 | notes                                                             |
+| ------------- | -------------------- | ----------------------------------------------------------------- |
+| `guardian_id` | uuid PK              |                                                                   |
+| `full_name`   | varchar(255)         |                                                                   |
+| `phone`       | varchar(20)          | indexed, used to find an existing parent when enrolling a sibling |
+| `email`       | varchar(255) null    |                                                                   |
+| `user_id`     | uuid FK → users null | unique where not null                                             |
+| `note`        | text null            |                                                                   |
+| `status`      | `status_enum`        |                                                                   |
 
 ### `student_guardians`
 
-| column | type | notes |
-| --- | --- | --- |
-| `student_id` | uuid FK | `CASCADE`, part of PK |
-| `guardian_id` | uuid FK | `CASCADE`, part of PK |
-| `relationship` | enum `FATHER` / `MOTHER` / `OTHER` | |
-| `is_primary` | boolean | at most one primary per student (partial unique) |
+| column         | type                               | notes                                            |
+| -------------- | ---------------------------------- | ------------------------------------------------ |
+| `student_id`   | uuid FK                            | `CASCADE`, part of PK                            |
+| `guardian_id`  | uuid FK                            | `CASCADE`, part of PK                            |
+| `relationship` | enum `FATHER` / `MOTHER` / `OTHER` |                                                  |
+| `is_primary`   | boolean                            | at most one primary per student (partial unique) |
 
 ### `class_enrollments`
 
-| column | type | notes |
-| --- | --- | --- |
-| `enrollment_id` | uuid PK | |
-| `class_id` | uuid FK → classes | `RESTRICT` |
-| `student_id` | uuid FK → students | `RESTRICT` |
-| `state` | enum `ACTIVE` / `TRANSFERRED` / `DROPPED` / `COMPLETED` | |
-| `enrolled_at` | date | |
-| `ended_at` | date null | set when leaving `ACTIVE` |
-| `transferred_to_id` | uuid FK → class_enrollments null | set on transfer |
-| `note` | text null | |
+| column              | type                                                    | notes                     |
+| ------------------- | ------------------------------------------------------- | ------------------------- |
+| `enrollment_id`     | uuid PK                                                 |                           |
+| `class_id`          | uuid FK → classes                                       | `RESTRICT`                |
+| `student_id`        | uuid FK → students                                      | `RESTRICT`                |
+| `state`             | enum `ACTIVE` / `TRANSFERRED` / `DROPPED` / `COMPLETED` |                           |
+| `enrolled_at`       | date                                                    |                           |
+| `ended_at`          | date null                                               | set when leaving `ACTIVE` |
+| `transferred_to_id` | uuid FK → class_enrollments null                        | set on transfer           |
+| `note`              | text null                                               |                           |
 
 Partial unique `(class_id, student_id) WHERE state = 'ACTIVE'`. No soft delete:
 a mistaken enrollment is `DROPPED`.
@@ -211,13 +211,13 @@ a mistaken enrollment is `DROPPED`.
 BO only (`@Clients(AuthClient.BO)`). Existing subjects `PROGRAM`, `LEVEL`,
 `STUDENT`, `TEACHER`, `CAMPUS`; add `COURSE` and `CLASS`.
 
-| module | routes | subject |
-| --- | --- | --- |
-| `programs` | CRUD `/programs` | `PROGRAM` |
-| `levels` | CRUD `/levels` (filter `programId`) | `LEVEL` |
-| `courses` | CRUD `/courses` (filter `levelId`, `programId`) | `COURSE` |
-| `classes` | CRUD `/classes` (filters campus/course/state/teacher/date), `PUT /classes/:id/schedules`, `PUT /classes/:id/teachers`, enrollment routes above | `CLASS` |
-| `students` | CRUD `/students` (search name/code/phone, guardian phone), guardians nested on create/update; `GET /students/:id/enrollments` | `STUDENT` |
+| module     | routes                                                                                                                                         | subject   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| `programs` | CRUD `/programs`                                                                                                                               | `PROGRAM` |
+| `levels`   | CRUD `/levels` (filter `programId`)                                                                                                            | `LEVEL`   |
+| `courses`  | CRUD `/courses` (filter `levelId`, `programId`)                                                                                                | `COURSE`  |
+| `classes`  | CRUD `/classes` (filters campus/course/state/teacher/date), `PUT /classes/:id/schedules`, `PUT /classes/:id/teachers`, enrollment routes above | `CLASS`   |
+| `students` | CRUD `/students` (search name/code/phone, guardian phone), guardians nested on create/update; `GET /students/:id/enrollments`                  | `STUDENT` |
 
 Default permissions for `ADMIN`: all of the above; `TEACHER`: `READ` on `CLASS`,
 `STUDENT`, `COURSE`.

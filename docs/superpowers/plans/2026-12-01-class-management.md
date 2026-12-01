@@ -34,6 +34,7 @@
 ### Task 1: Schema — entities, enums, migrations, permissions
 
 **Files:**
+
 - Create: `src/types/class.type.ts` (enums `DeliveryMode { OFFLINE, ONLINE }`, `ClassState { PLANNED, ONGOING, FINISHED, CANCELLED }`, `ClassTeacherRole { MAIN, ASSISTANT }`, `Gender { MALE, FEMALE, OTHER }`, `GuardianRelationship { FATHER, MOTHER, OTHER }`, `EnrollmentState { ACTIVE, TRANSFERRED, DROPPED, COMPLETED }`, string values equal to the names)
 - Create: `src/entities/program.entity.ts`, `level.entity.ts`, `course.entity.ts`, `class.entity.ts` (class `ClassEntity`, table `classes`), `class-schedule.entity.ts`, `class-teacher.entity.ts`, `student.entity.ts`, `guardian.entity.ts`, `student-guardian.entity.ts`, `class-enrollment.entity.ts`
 - Create: `src/migrations/<ts>-AddClassManagement.ts` (generated, then reviewed)
@@ -43,6 +44,7 @@
 - Test: `test/migrations.e2e-spec.ts` (existing), `test/class-catalogue-seed.e2e-spec.ts`
 
 **Interfaces:**
+
 - Produces: entity classes `Program`, `Level`, `Course`, `ClassEntity`, `ClassSchedule`, `ClassTeacher`, `Student`, `Guardian`, `StudentGuardian`, `ClassEnrollment` with property names = camelCase of the spec columns (`programId`, `levelId`, `courseId`, `campusId`, `deliveryMode`, `startDate`, `endDate`, `capacity`, `state`, `weekday`, `startTime`, `endTime`, `teacherId`, `role`, `homeCampusId`, `userId`, `fullName`, `relationship`, `isPrimary`, `enrolledAt`, `endedAt`, `transferredToId`, `sortOrder`, `totalSessions`, `sessionsPerWeek`, `sessionMinutes`, `minAge`, `maxAge`). Relations: `Level.program`, `Course.level`, `ClassEntity.course/campus/schedules/teachers`, `ClassTeacher.teacher` (User), `Student.guardians` (StudentGuardian[]), `StudentGuardian.guardian`, `ClassEnrollment.class/student`.
 - Date columns (`date`) are typed `string` (`YYYY-MM-DD`); `time` columns `string` (`HH:MM:SS`).
 
@@ -76,11 +78,22 @@ Review: each new enum created once, dropped once; no changes to existing tables.
 ```ts
 it('seeds the catalogue', async () => {
   const ds = testApp.app.get(DataSource);
-  const [{ count }] = await ds.query(`SELECT count(*)::int AS count FROM programs`);
+  const [{ count }] = await ds.query(
+    `SELECT count(*)::int AS count FROM programs`,
+  );
   expect(count).toBe(6);
-  const ielts = await ds.query(`SELECT c.code FROM courses c JOIN levels l ON l.level_id = c.level_id WHERE l.code = 'IELTS_4_55' ORDER BY c.sort_order`);
-  expect(ielts.map((r) => r.code)).toEqual(['IELTS_1A', 'IELTS_1B', 'IELTS_1C', 'IELTS_1D']);
-  const [comm] = await ds.query(`SELECT total_sessions, session_minutes FROM courses WHERE code = 'COMMUNICATION_1'`);
+  const ielts = await ds.query(
+    `SELECT c.code FROM courses c JOIN levels l ON l.level_id = c.level_id WHERE l.code = 'IELTS_4_55' ORDER BY c.sort_order`,
+  );
+  expect(ielts.map((r) => r.code)).toEqual([
+    'IELTS_1A',
+    'IELTS_1B',
+    'IELTS_1C',
+    'IELTS_1D',
+  ]);
+  const [comm] = await ds.query(
+    `SELECT total_sessions, session_minutes FROM courses WHERE code = 'COMMUNICATION_1'`,
+  );
   expect(comm).toEqual({ total_sessions: 8, session_minutes: 90 });
 });
 ```
@@ -94,11 +107,13 @@ it('seeds the catalogue', async () => {
 ### Task 2: Programs and levels module
 
 **Files:**
+
 - Create: `src/modules/programs/{programs.module,programs.controller,programs.service,levels.controller,levels.service}.ts`, `dto/{program.dto,program-response.dto,level.dto,level-response.dto}.ts`
 - Modify: `src/app.module.ts` (register `ProgramsModule`)
 - Test: `test/programs.e2e-spec.ts`
 
 **Interfaces:**
+
 - Consumes: `Program`, `Level`, `Course` (for in-use check).
 - Produces: routes `GET/POST/PATCH(:id)/DELETE /programs` (subject `PROGRAM`), `GET/POST/PATCH(:id)/DELETE /levels` (subject `LEVEL`, list filter `programId`). `LevelDto` includes `program: { id, code, name }`. List order `sortOrder ASC, name ASC`. Delete body `{ ids: string[] }` → `DeleteResultDto`.
 
@@ -119,11 +134,13 @@ it('seeds the catalogue', async () => {
 ### Task 3: Courses module
 
 **Files:**
+
 - Create: `src/modules/courses/{courses.module,courses.controller,courses.service}.ts`, `dto/{course.dto,course-response.dto}.ts`
 - Modify: `src/app.module.ts`
 - Test: `test/courses.e2e-spec.ts`
 
 **Interfaces:**
+
 - Consumes: `Course`, `Level`, `ClassEntity` (in-use check).
 - Produces: `GET/POST/PATCH(:id)/DELETE /courses`, subject `COURSE`, list filters `levelId`, `programId`, `search` (code/name). `CourseDto` includes `level: { id, code, name, program: { id, code, name } }`. Validation: `totalSessions`, `sessionsPerWeek`, `sessionMinutes` optional positive ints (≤ 500), nullable.
 
@@ -142,11 +159,13 @@ it('seeds the catalogue', async () => {
 ### Task 4: Classes module — CRUD, schedules, teachers, overlap warnings
 
 **Files:**
+
 - Create: `src/modules/classes/{classes.module,classes.controller,classes.service,class-teachers.service}.ts`, `teacher-overlap.ts`, `teacher-overlap.spec.ts`, `dto/{class.dto,class-response.dto,class-schedule.dto,class-teacher.dto,warning.dto}.ts`
 - Modify: `src/app.module.ts`
 - Test: `test/classes.e2e-spec.ts`
 
 **Interfaces:**
+
 - Consumes: `ClassEntity`, `ClassSchedule`, `ClassTeacher`, `Course`, `Campus`, `User`/`Role` (role code `SystemRoleCode.TEACHER`).
 - Produces:
   - `WarningDto { code: 'CLASS_FULL' | 'TEACHER_OVERLAP'; message: string }` (`enumName: 'ClassWarningCode'`), reused by Task 5.
@@ -181,11 +200,13 @@ it('seeds the catalogue', async () => {
 ### Task 5: Enrollments — enroll, transfer, drop/complete
 
 **Files:**
+
 - Create: `src/modules/classes/enrollments.service.ts`, `enrollments.controller.ts`, `dto/{enrollment.dto,enrollment-response.dto}.ts`
 - Modify: `src/modules/classes/classes.module.ts`, `classes.controller.ts` (enroll route + `GET /classes/:id/enrollments`)
 - Test: `test/enrollments.e2e-spec.ts`
 
 **Interfaces:**
+
 - Consumes: `ClassEntity`, `ClassEnrollment`, `Student`, `WarningDto` (Task 4).
 - Produces:
   - `EnrollmentDto { id, state, enrolledAt, endedAt, transferredToId, note, class: { id, code, name, course: { id, code, name } }, student: { id, code, firstName, lastName } }`.
@@ -216,11 +237,13 @@ it('seeds the catalogue', async () => {
 ### Task 6: Students and guardians module
 
 **Files:**
+
 - Create: `src/modules/students/{students.module,students.controller,students.service,student-code.ts}`, `dto/{student.dto,student-response.dto,guardian.dto}.ts`
 - Modify: `src/app.module.ts`
 - Test: `test/students.e2e-spec.ts`
 
 **Interfaces:**
+
 - Consumes: `Student`, `Guardian`, `StudentGuardian`, `ClassEnrollment`, `EnrollmentsService.listByStudent` (Task 5; export it from `ClassesModule`).
 - Produces (subject `STUDENT`):
   - `StudentDto`: columns + `homeCampus { id, code, name } | null`, `guardians: { id, fullName, phone, email, relationship, isPrimary }[]`, `hasAccount: boolean` (= `userId != null`; `userId` itself not exposed).
@@ -247,6 +270,7 @@ it('seeds the catalogue', async () => {
 ### Task 7: Docs and full verification
 
 **Files:**
+
 - Modify: `CLAUDE.md` (Module layout: one bullet each for `programs` (incl. levels), `courses`, `classes` (enrollments, warnings not errors, `FOR UPDATE` on class, overlap rule, finishing completes enrollments), `students` (centre record vs account, `user_id` nullable, guardians, `HV` code sequence))
 
 - [ ] **Step 1: Update `CLAUDE.md`** with those bullets, matching the existing density.
