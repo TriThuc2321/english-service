@@ -19,6 +19,7 @@ import { MediaModule } from './modules/media/media.module.js';
 import { ParagraphsModule } from './modules/paragraphs/paragraphs.module.js';
 import { PassagesModule } from './modules/passages/passages.module.js';
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
+import { ProgramsModule } from './modules/programs/programs.module.js';
 import { QuestionGroupsModule } from './modules/question-groups/question-groups.module.js';
 import { QuestionsModule } from './modules/questions/questions.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
@@ -68,6 +69,7 @@ import { ThrottleGuard } from './shared/throttle/throttle.guard.js';
     TestImportModule,
     MediaModule,
     CampusModule,
+    ProgramsModule,
     CaslModule,
   ],
   controllers: [],
