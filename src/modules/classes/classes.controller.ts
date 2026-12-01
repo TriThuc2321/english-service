@@ -46,6 +46,12 @@ import {
   ReplaceTeachersDto,
   UpdateClassDto,
 } from './dto/class.dto.js';
+import {
+  EnrollmentDto,
+  EnrollmentResultDto,
+} from './dto/enrollment-response.dto.js';
+import { EnrollStudentDto, ListEnrollmentsDto } from './dto/enrollment.dto.js';
+import { EnrollmentsService } from './enrollments.service.js';
 
 @Clients(AuthClient.BO)
 @ApiBearerAuth()
@@ -54,7 +60,10 @@ import {
 @ApiUnauthorizedResponse({ type: ErrorResponseDto })
 @ApiForbiddenResponse({ type: ErrorResponseDto })
 export class ClassesController {
-  constructor(private readonly classesService: ClassesService) {}
+  constructor(
+    private readonly classesService: ClassesService,
+    private readonly enrollmentsService: EnrollmentsService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'List classes (paginated)' })
@@ -127,6 +136,39 @@ export class ClassesController {
     @Req() req: IRequestWithUser,
   ) {
     return this.classesService.replaceTeachers(id, dto.teachers, req.user.id);
+  }
+
+  @Get(':id/enrollments')
+  @ApiOperation({ summary: 'List the enrollments of a class' })
+  @ApiOkResponse({ type: [EnrollmentDto] })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @CheckPermissions([PermissionAction.READ, PermissionSubject.CLASS])
+  listEnrollments(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: ListEnrollmentsDto,
+  ) {
+    return this.enrollmentsService.listByClass(id, query.state);
+  }
+
+  @Post(':id/enrollments')
+  @ApiOperation({
+    summary: 'Enroll a student',
+    description:
+      'A full class comes back as a CLASS_FULL warning, not an error',
+  })
+  @ApiCreatedResponse({ type: EnrollmentResultDto })
+  @ApiNotFoundResponse({ type: ErrorResponseDto })
+  @ApiConflictResponse({
+    type: ErrorResponseDto,
+    description: 'CLASS_NOT_OPEN or ALREADY_ENROLLED',
+  })
+  @CheckPermissions([PermissionAction.CREATE, PermissionSubject.CLASS])
+  enroll(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: EnrollStudentDto,
+    @Req() req: IRequestWithUser,
+  ) {
+    return this.enrollmentsService.enroll(id, dto, req.user.id);
   }
 
   @Delete()
