@@ -163,10 +163,12 @@ export class EnrollmentsService {
     if (CLOSED_STATES.includes(cls.state)) {
       throw conflict('CLASS_NOT_OPEN', `Class ${cls.code} is ${cls.state}`);
     }
-    const student = await m.existsBy(Student, {
-      id: dto.studentId,
-      status: Not(Status.DELETED),
-    });
+    // FOR SHARE so a concurrent student delete waits for this enrollment and sees it.
+    const student = await m
+      .createQueryBuilder(Student, 's')
+      .setLock('pessimistic_read')
+      .where({ id: dto.studentId, status: Not(Status.DELETED) })
+      .getOne();
     if (!student) {
       throw notFound('STUDENT_NOT_FOUND', `Student ${dto.studentId} not found`);
     }

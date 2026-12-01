@@ -212,18 +212,28 @@ export class ClassesService {
   }
 
   async deleteByIds({ ids }: DeleteByIdsDto, actorId: string) {
-    const inUse = await this.dataSource
-      .getRepository(ClassEnrollment)
-      .existsBy({ classId: In(ids), state: EnrollmentState.ACTIVE });
-    if (inUse) {
-      throw conflict('CLASS_IN_USE', 'This class still has active students');
-    }
+    return this.dataSource.transaction(async (m) => {
+      await m
+        .createQueryBuilder(ClassEntity, 'cl')
+        .setLock('pessimistic_write')
+        .where({ id: In(ids) })
+        .orderBy('cl.id', 'ASC')
+        .getMany();
+      const inUse = await m.existsBy(ClassEnrollment, {
+        classId: In(ids),
+        state: EnrollmentState.ACTIVE,
+      });
+      if (inUse) {
+        throw conflict('CLASS_IN_USE', 'This class still has active students');
+      }
 
-    const result = await this.classRepository.update(
-      { id: In(ids), status: Not(Status.DELETED) },
-      { status: Status.DELETED, auditMetadata: auditUpdate(actorId) },
-    );
-    return { deleted: result.affected ?? 0 };
+      const result = await m.update(
+        ClassEntity,
+        { id: In(ids), status: Not(Status.DELETED) },
+        { status: Status.DELETED, auditMetadata: auditUpdate(actorId) },
+      );
+      return { deleted: result.affected ?? 0 };
+    });
   }
 
   async replaceSchedules(

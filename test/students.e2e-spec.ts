@@ -230,4 +230,38 @@ describe('Students', () => {
     expect(res.body).toEqual({ deleted: 1 });
     await api().get(student.body.id).expect(404);
   });
+
+  it('skips a generated code already taken by a manual one', async () => {
+    await testApp.dataSource.query(`SELECT setval('student_code_seq', 500)`);
+    await api().create({ code: 'HV000501', firstName: 'Manual' }).expect(201);
+    const generated = await api().create({ firstName: 'Auto' }).expect(201);
+    expect(generated.body.code).toBe('HV000502');
+  });
+
+  it('refuses to delete a student whose enrollment commits during the delete', async () => {
+    const student = await api().create({ firstName: 'Race' }).expect(201);
+    const cls = await makeClass();
+    const runner = testApp.dataSource.createQueryRunner();
+    await runner.startTransaction();
+    try {
+      await runner.query(
+        `SELECT 1 FROM students WHERE student_id = $1 FOR SHARE`,
+        [student.body.id],
+      );
+      await runner.query(
+        `INSERT INTO class_enrollments (class_id, student_id, enrolled_at)
+         VALUES ($1, $2, CURRENT_DATE)`,
+        [cls.id, student.body.id],
+      );
+      const pending = api()
+        .remove([student.body.id])
+        .then((r) => r);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await runner.commitTransaction();
+      const res = await pending;
+      expect(res.status).toBe(409);
+    } finally {
+      await runner.release();
+    }
+  });
 });

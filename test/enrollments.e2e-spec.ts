@@ -229,4 +229,31 @@ describe('Enrollments', () => {
       .expect(409);
     await api().removeClass(cls.id).expect(200);
   });
+
+  it('refuses to delete a class whose enrollment commits during the delete', async () => {
+    const cls = await makeClass();
+    const student = await makeStudent();
+    const runner = testApp.dataSource.createQueryRunner();
+    await runner.startTransaction();
+    try {
+      await runner.query(
+        `SELECT 1 FROM classes WHERE class_id = $1 FOR UPDATE`,
+        [cls.id],
+      );
+      await runner.query(
+        `INSERT INTO class_enrollments (class_id, student_id, enrolled_at)
+         VALUES ($1, $2, CURRENT_DATE)`,
+        [cls.id, student.id],
+      );
+      const pending = api()
+        .removeClass(cls.id)
+        .then((r) => r);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await runner.commitTransaction();
+      const res = await pending;
+      expect(res.status).toBe(409);
+    } finally {
+      await runner.release();
+    }
+  });
 });

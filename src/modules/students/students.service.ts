@@ -188,18 +188,28 @@ export class StudentsService {
   }
 
   async deleteByIds({ ids }: DeleteByIdsDto, actorId: string) {
-    const inUse = await this.dataSource
-      .getRepository(ClassEnrollment)
-      .existsBy({ studentId: In(ids), state: EnrollmentState.ACTIVE });
-    if (inUse) {
-      throw conflict('STUDENT_IN_USE', 'This student is still in a class');
-    }
+    return this.dataSource.transaction(async (m) => {
+      await m
+        .createQueryBuilder(Student, 's')
+        .setLock('pessimistic_write')
+        .where({ id: In(ids) })
+        .orderBy('s.id', 'ASC')
+        .getMany();
+      const inUse = await m.existsBy(ClassEnrollment, {
+        studentId: In(ids),
+        state: EnrollmentState.ACTIVE,
+      });
+      if (inUse) {
+        throw conflict('STUDENT_IN_USE', 'This student is still in a class');
+      }
 
-    const result = await this.studentRepository.update(
-      { id: In(ids), status: Not(Status.DELETED) },
-      { status: Status.DELETED, auditMetadata: auditUpdate(actorId) },
-    );
-    return { deleted: result.affected ?? 0 };
+      const result = await m.update(
+        Student,
+        { id: In(ids), status: Not(Status.DELETED) },
+        { status: Status.DELETED, auditMetadata: auditUpdate(actorId) },
+      );
+      return { deleted: result.affected ?? 0 };
+    });
   }
 
   async assertExists(id: string) {
@@ -213,10 +223,19 @@ export class StudentsService {
   }
 
   private async nextCode(m: EntityManager) {
-    const [{ seq }] = await m.query(
-      `SELECT nextval('student_code_seq')::int AS seq`,
-    );
-    return generateStudentCode(seq);
+    for (;;) {
+      const [{ seq }] = await m.query(
+        `SELECT nextval('student_code_seq')::int AS seq`,
+      );
+      const code = generateStudentCode(seq);
+      const taken = await m.existsBy(Student, {
+        code,
+        status: Not(Status.DELETED),
+      });
+      if (!taken) {
+        return code;
+      }
+    }
   }
 
   private assertGuardians(guardians: GuardianInputDto[]) {
