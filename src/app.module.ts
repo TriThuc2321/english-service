@@ -14,16 +14,20 @@ import { AuthModule } from './modules/auth/auth.module.js';
 import { JwtAuthGuard } from './modules/auth/guards/jwt.guard.js';
 import { PermissionGuard } from './modules/auth/guards/permission.guard.js';
 import { CampusModule } from './modules/campus/campus.module.js';
+import { ClassesModule } from './modules/classes/classes.module.js';
+import { CoursesModule } from './modules/courses/courses.module.js';
 import { GradingModule } from './modules/grading/grading.module.js';
 import { MediaModule } from './modules/media/media.module.js';
 import { ParagraphsModule } from './modules/paragraphs/paragraphs.module.js';
 import { PassagesModule } from './modules/passages/passages.module.js';
 import { PermissionsModule } from './modules/permissions/permissions.module.js';
+import { ProgramsModule } from './modules/programs/programs.module.js';
 import { QuestionGroupsModule } from './modules/question-groups/question-groups.module.js';
 import { QuestionsModule } from './modules/questions/questions.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { StudentAttemptsModule } from './modules/student-attempts/student-attempts.module.js';
 import { StudentTestsModule } from './modules/student-tests/student-tests.module.js';
+import { StudentsModule } from './modules/students/students.module.js';
 import { TestImportModule } from './modules/test-import/test-import.module.js';
 import { TestPartsModule } from './modules/test-parts/test-parts.module.js';
 import { TestSectionsModule } from './modules/test-sections/test-sections.module.js';
@@ -68,6 +72,10 @@ import { ThrottleGuard } from './shared/throttle/throttle.guard.js';
     TestImportModule,
     MediaModule,
     CampusModule,
+    ProgramsModule,
+    CoursesModule,
+    ClassesModule,
+    StudentsModule,
     CaslModule,
   ],
   controllers: [],

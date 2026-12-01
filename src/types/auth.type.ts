@@ -30,6 +30,8 @@ export enum PermissionSubject {
   TEST = 'test',
   QUESTION = 'question',
   CAMPUS = 'campus',
+  COURSE = 'course',
+  CLASS = 'class',
   PROGRAM = 'program',
   LEVEL = 'level',
   MEDIA = 'media',
